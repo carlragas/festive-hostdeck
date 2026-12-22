@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fredoka', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: radial-gradient(circle at top, #133829 0%, #081c15 55%, #04100c 100%);
+    min-height: 100vh;
+    color: #fdfbf7;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Festive glass card */
+.festive-card {
+  background: rgba(15, 44, 34, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(251, 191, 36, 0.18);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+/* Tactile 3D Buzzer Button */
+.buzzer-btn {
+  position: relative;
+  border-radius: 9999px;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms ease, filter 120ms ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.buzzer-btn-ready {
+  background: radial-gradient(circle at 32% 28%, #ff6b6b 0%, #dc2626 48%, #991b1b 100%);
+  box-shadow:
+    0 14px 0 #691010,
+    0 22px 45px rgba(220, 38, 38, 0.55),
+    inset 0 6px 14px rgba(255, 255, 255, 0.35);
+  border: 5px solid #fcd34d;
+}
+
+.buzzer-btn-ready:active,
+.buzzer-btn-ready.pressed {
+  transform: translateY(10px) scale(0.97);
+  box-shadow:
+    0 4px 0 #691010,
+    0 10px 25px rgba(220, 38, 38, 0.45),
+    inset 0 4px 10px rgba(255, 255, 255, 0.25);
+}
+
+.buzzer-btn-locked {
+  background: radial-gradient(circle at 32% 28%, #4b5563 0%, #374151 55%, #1f2937 100%);
+  box-shadow:
+    0 10px 0 #111827,
+    0 16px 30px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.12);
+  border: 5px solid rgba(156, 163, 175, 0.35);
+}
+
+.buzzer-btn-winner {
+  background: radial-gradient(circle at 32% 28%, #fde047 0%, #f59e0b 52%, #b45309 100%);
+  box-shadow:
+    0 12px 0 #78350f,
+    0 0 60px rgba(251, 191, 36, 0.7),
+    inset 0 6px 14px rgba(255, 255, 255, 0.45);
+  border: 5px solid #fef08a;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10vh) translateX(0px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(105vh) translateX(30px);
+    opacity: 0;
+  }
+}
+
+.snowflake {
+  position: fixed;
+  top: -10px;
+  color: rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  z-index: 0;
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgba(251, 191, 36, 0);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 1.6s infinite;
+}
+
+/* Holiday Jeopardy Board & Tile Animations */
+.jeopardy-tile {
+  background: linear-gradient(160deg, #1d3a8a 0%, #172554 58%, #0f172a 100%);
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.4),
+    inset 0 2px 10px rgba(255, 255, 255, 0.1);
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.jeopardy-tile:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.02);
+  border-color: #fde047;
+  box-shadow:
+    0 12px 28px rgba(251, 191, 36, 0.32),
+    inset 0 2px 14px rgba(255, 255, 255, 0.22);
+}
+
+.jeopardy-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.jeopardy-tile-used {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  box-shadow: none;
+}
+
+.jeopardy-tile-golden {
+  background: linear-gradient(155deg, #f59e0b 0%, #b45309 48%, #78350f 100%);
+  border: 2px solid #fef08a;
+  box-shadow:
+    0 8px 26px rgba(251, 191, 36, 0.42),
+    inset 0 2px 14px rgba(255, 255, 255, 0.35);
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.jeopardy-tile-golden:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.03);
+  border-color: #ffffff;
+  box-shadow:
+    0 14px 34px rgba(251, 191, 36, 0.65),
+    inset 0 2px 18px rgba(255, 255, 255, 0.45);
+}
+
+.jeopardy-tile-golden:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes tile-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-tile-zoom {
+  animation: tile-zoom-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}

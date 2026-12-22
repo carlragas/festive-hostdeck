@@ -1,0 +1,15 @@
+{
+  "name": "christmas-2026-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Christmas 2026 Party Games Web App - Guest-friendly live multiplayer & host-driven games with admin-only answer sheets",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n SERVER,CLIENT -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
