@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Sparkles, ShieldCheck, ArrowRight, Tv } from 'lucide-react';
 import { apiRequest } from '../lib/api';
-
-const AVATARS = ['🎅', '🤶', '⛄', '🦌', '🎄', '🎁', '⭐', '🔔', '🧝', '🍪', '❄️', '🕯️'];
+import { AVATARS } from '../lib/avatars';
 
 export default function HomeJoin() {
   const [searchParams] = useSearchParams();
@@ -115,9 +114,9 @@ export default function HomeJoin() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-amber-200/90 mb-2">
-                Pick Your Avatar
+                Pick Your Avatar ({AVATARS.length} icons)
               </label>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-6 gap-2 max-h-44 overflow-y-auto pr-1">
                 {AVATARS.map((item) => (
                   <button
                     key={item}

@@ -25,6 +25,8 @@ import { getSocket } from '../lib/socket';
 import { apiRequest, getAdminToken } from '../lib/api';
 import { playBuzzSound } from '../lib/sound';
 import JeopardyAdminHost from '../components/JeopardyAdminHost';
+import PotMoneyAdminHost from '../components/PotMoneyAdminHost';
+import StageControlBar from '../components/StageControlBar';
 
 export default function AdminHostView() {
   const { code } = useParams();
@@ -144,6 +146,20 @@ export default function AdminHostView() {
     );
   }
 
+  if (room.gameMode === 'pot-money') {
+    return (
+      <PotMoneyAdminHost
+        room={room}
+        emitAdmin={emitAdmin}
+        copied={copied}
+        onCopyJoinLink={handleCopyJoinLink}
+        soundOn={soundOn}
+        onToggleSound={() => setSoundOn((v) => !v)}
+        onEndRoom={handleEndRoom}
+      />
+    );
+  }
+
   if (room.gameMode === 'holiday-jeopardy') {
     return (
       <JeopardyAdminHost
@@ -169,7 +185,7 @@ export default function AdminHostView() {
   return (
     <div className="relative z-10 min-h-screen flex flex-col">
       {/* Top Control Header */}
-      <header className="border-b border-emerald-800/80 bg-emerald-950/85 backdrop-blur-md sticky top-0 z-20">
+      <header className="border-b border-emerald-800/80 bg-emerald-950/95 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
@@ -241,6 +257,9 @@ export default function AdminHostView() {
           </div>
         </div>
       </header>
+
+      {/* Prominent Mobile-First Centered Stage Screen Control */}
+      <StageControlBar room={room} emitAdmin={emitAdmin} />
 
       {/* Main 3-Panel Host Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">

@@ -6,6 +6,10 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: var(--font-sans);
     background: radial-gradient(circle at top, #133829 0%, #081c15 55%, #04100c 100%);
@@ -16,14 +20,82 @@
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
+
+  /* Modern slim vertical & horizontal scrollbars (Chrome, Edge, Safari, Firefox) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(251, 191, 36, 0.48) rgba(4, 22, 16, 0.45);
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: rgba(4, 22, 16, 0.45);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(253, 224, 71, 0.55), rgba(217, 119, 6, 0.65));
+    border-radius: 9999px;
+    border: 1px solid rgba(6, 35, 25, 0.6);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(254, 240, 138, 0.85), rgba(245, 158, 11, 0.9));
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Modern custom range sliders */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgba(6, 48, 34, 0.9);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #fef08a 0%, #f59e0b 80%);
+    border: 2px solid #062319;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    transition: transform 120ms ease;
+  }
+
+  input[type='range']::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #fef08a 0%, #f59e0b 80%);
+    border: 2px solid #062319;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
 }
 
-/* Festive glass card */
+/* Festive card (zero expensive backdrop-filter blur for smooth 60fps scrolling & animations) */
 .festive-card {
-  background: rgba(15, 44, 34, 0.72);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(251, 191, 36, 0.18);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, rgba(16, 48, 37, 0.9) 0%, rgba(10, 32, 24, 0.92) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Tactile 3D Buzzer Button */
@@ -74,17 +146,17 @@
 
 @keyframes snowfall {
   0% {
-    transform: translateY(-10vh) translateX(0px);
+    transform: translate3d(0, -10vh, 0);
     opacity: 0;
   }
   15% {
-    opacity: 0.75;
+    opacity: 0.72;
   }
   85% {
-    opacity: 0.75;
+    opacity: 0.72;
   }
   100% {
-    transform: translateY(105vh) translateX(30px);
+    transform: translate3d(30px, 105vh, 0);
     opacity: 0;
   }
 }
@@ -95,6 +167,7 @@
   color: rgba(255, 255, 255, 0.65);
   pointer-events: none;
   z-index: 0;
+  will-change: transform, opacity;
   animation-name: snowfall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -102,33 +175,32 @@
 
 @keyframes pulse-glow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45);
+    transform: scale(1);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 0 18px rgba(251, 191, 36, 0);
+    transform: scale(1.018);
+    opacity: 0.92;
   }
 }
 
 .animate-pulse-glow {
-  animation: pulse-glow 1.6s infinite;
+  will-change: transform, opacity;
+  animation: pulse-glow 1.6s ease-in-out infinite;
 }
 
-/* Holiday Jeopardy Board & Tile Animations */
+/* Holiday Jeopardy Board & Tile Animations (GPU transform + border-color only) */
 .jeopardy-tile {
   background: linear-gradient(160deg, #1d3a8a 0%, #172554 58%, #0f172a 100%);
   border: 2px solid rgba(251, 191, 36, 0.45);
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.4),
-    inset 0 2px 10px rgba(255, 255, 255, 0.1);
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease, box-shadow 140ms ease;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
+  will-change: transform;
+  transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 130ms ease;
 }
 
 .jeopardy-tile:hover:not(:disabled) {
-  transform: translateY(-3px) scale(1.02);
+  transform: translate3d(0, -3px, 0) scale(1.02);
   border-color: #fde047;
-  box-shadow:
-    0 12px 28px rgba(251, 191, 36, 0.32),
-    inset 0 2px 14px rgba(255, 255, 255, 0.22);
 }
 
 .jeopardy-tile:active:not(:disabled) {
@@ -144,18 +216,14 @@
 .jeopardy-tile-golden {
   background: linear-gradient(155deg, #f59e0b 0%, #b45309 48%, #78350f 100%);
   border: 2px solid #fef08a;
-  box-shadow:
-    0 8px 26px rgba(251, 191, 36, 0.42),
-    inset 0 2px 14px rgba(255, 255, 255, 0.35);
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease, box-shadow 140ms ease;
+  box-shadow: 0 8px 22px rgba(251, 191, 36, 0.38);
+  will-change: transform;
+  transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 130ms ease;
 }
 
 .jeopardy-tile-golden:hover:not(:disabled) {
-  transform: translateY(-4px) scale(1.03);
+  transform: translate3d(0, -4px, 0) scale(1.03);
   border-color: #ffffff;
-  box-shadow:
-    0 14px 34px rgba(251, 191, 36, 0.65),
-    inset 0 2px 18px rgba(255, 255, 255, 0.45);
 }
 
 .jeopardy-tile-golden:active:not(:disabled) {
@@ -175,4 +243,416 @@
 
 .animate-tile-zoom {
   animation: tile-zoom-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
+   HOLIDAY COVER PAGE — 16s MULTI-LAYERED CHOREOGRAPHY (60FPS)
+   6 independent transparent PNG layers + GPU-only transform/opacity
+   ============================================================ */
+
+/* 0.0s - 2.2s: Solo Parol Star ignites first, pulses noticeably during hold, fades 14.2s - 16.0s */
+@keyframes cover-layer-star {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.42) rotate(-10deg);
+  }
+  10% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.09) rotate(1.5deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(0.97) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.065) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(0.965) rotate(0deg);
+  }
+  53% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.07) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(0.965) rotate(0deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.065) rotate(0deg);
+  }
+  89% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(0.99) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.86) rotate(0deg);
+  }
+}
+
+/* 1.6s - 3.0s: Ornate Gold Frame fades & settles in */
+@keyframes cover-layer-frame {
+  0%, 10% {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  19% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  89% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+
+/* 2.2s - 3.8s: MERRY MARQUEZ Christmas rises & settles cleanly */
+@keyframes cover-layer-title {
+  0%, 14% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-50% + 28px), 0) scale(0.94);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  89% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-50% - 10px), 0) scale(0.98);
+  }
+}
+
+/* 3.2s - 4.4s: 2026 MARQUEZ FAMILY REUNION Ribbon unfurls outward from center */
+@keyframes cover-layer-ribbon {
+  0%, 20% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scaleX(0.22);
+  }
+  27% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scaleX(1.03);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scaleX(1);
+  }
+  89% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scaleX(0.92);
+  }
+}
+
+/* 3.8s - 5.4s: Left Gifts & Pine Boughs spring outward from behind the star + subtle cozy sway */
+@keyframes cover-layer-gifts-left {
+  0%, 24% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 52px), calc(-50% + 20px), 0) scale(0.84);
+  }
+  33% {
+    opacity: 1;
+    transform: translate3d(calc(-50% - 4px), calc(-50% - 2px), 0) scale(1.015);
+  }
+  37% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% - 3px), 0) scale(1);
+  }
+  89% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 14px), calc(-50% + 8px), 0) scale(0.96);
+  }
+}
+
+/* 3.8s - 5.4s: Right Gifts & Pine Boughs spring outward from behind the star + subtle cozy sway */
+@keyframes cover-layer-gifts-right {
+  0%, 24% {
+    opacity: 0;
+    transform: translate3d(calc(-50% - 52px), calc(-50% + 20px), 0) scale(0.84);
+  }
+  33% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + 4px), calc(-50% - 2px), 0) scale(1.015);
+  }
+  37% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% - 3px), 0) scale(1);
+  }
+  89% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% - 14px), calc(-50% + 8px), 0) scale(0.96);
+  }
+}
+
+/* Parol Pulsing Golden Radial Halo (strong, lively pulse in Animated Loop) */
+@keyframes cover-cycle-halo {
+  0% {
+    opacity: 0;
+    transform: scale(0.38);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  16% {
+    opacity: 0.34;
+    transform: scale(0.9);
+  }
+  28% {
+    opacity: 0.96;
+    transform: scale(1.24);
+  }
+  40% {
+    opacity: 0.28;
+    transform: scale(0.88);
+  }
+  53% {
+    opacity: 1;
+    transform: scale(1.26);
+  }
+  65% {
+    opacity: 0.28;
+    transform: scale(0.88);
+  }
+  78% {
+    opacity: 0.96;
+    transform: scale(1.24);
+  }
+  95%, 100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* Slow rotating subtle golden rays behind the parol star */
+@keyframes cover-rays-rotate {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) rotate(360deg);
+  }
+}
+
+/* Envelope for detail glints & sparkler sparks */
+@keyframes cover-details-envelope {
+  0%, 30% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  97%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cover-glint-twinkle {
+  0%, 100% {
+    opacity: 0.14;
+    transform: scale(0.72);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes cover-spark-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(var(--sx, 14px), var(--sy, -18px), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--sx, 14px) * 2.1), calc(var(--sy, -18px) * 2.1), 0) scale(0.2);
+  }
+}
+
+@keyframes cover-stardust-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.5);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -110px, 0) scale(1);
+  }
+}
+
+/* Lightweight GPU snowfall (active on both Animated and Static modes) */
+@keyframes cover-snow-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(26px, 106vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes cover-flake-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.82;
+  }
+  85% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(38px, 108vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.cover-layer {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.cover-anim-star {
+  animation: cover-layer-star 16s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.cover-anim-frame {
+  animation: cover-layer-frame 16s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cover-anim-title {
+  animation: cover-layer-title 16s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.cover-anim-ribbon {
+  animation: cover-layer-ribbon 16s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.cover-anim-gifts-left {
+  animation: cover-layer-gifts-left 16s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cover-anim-gifts-right {
+  animation: cover-layer-gifts-right 16s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cover-loop-halo {
+  transform-origin: center center;
+  animation: cover-cycle-halo 16s ease-in-out infinite;
+}
+
+@keyframes cover-static-glow {
+  0%, 100% {
+    opacity: 0.44;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.035);
+  }
+}
+
+.cover-static-halo {
+  transform-origin: center center;
+  animation: cover-static-glow 6s ease-in-out infinite;
+}
+
+.cover-loop-rays {
+  animation: cover-rays-rotate 36s linear infinite;
+}
+
+.cover-loop-details {
+  animation: cover-details-envelope 16s ease-in-out infinite;
+}
+
+.cover-glint {
+  will-change: transform, opacity;
+  animation: cover-glint-twinkle 2.4s ease-in-out infinite;
+}
+
+.cover-spark-dot {
+  will-change: transform, opacity;
+  animation: cover-spark-burst 1.6s ease-out infinite;
+}
+
+.cover-stardust-dot {
+  will-change: transform, opacity;
+  animation: cover-stardust-rise 5.5s ease-out infinite;
+}
+
+.cover-snow-dot {
+  will-change: transform, opacity;
+  animation: cover-snow-fall linear infinite;
+}
+
+.cover-snow-flake {
+  will-change: transform, opacity;
+  animation: cover-flake-fall linear infinite;
+}
+
+/* Smooth Stage Crossfade (450ms) */
+@keyframes stage-crossfade-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage-crossfade {
+  animation: stage-crossfade-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

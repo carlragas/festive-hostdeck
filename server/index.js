@@ -28,6 +28,10 @@ import {
   clearBuzzes,
   setRoomCategory,
   setRoomGameMode,
+  setStageDisplay,
+  setCoverAnimated,
+  setCoverTheme,
+  replayCoverIntro,
   setQuestionIndex,
   adjustPlayerScore,
   selectJeopardyTile,
@@ -35,6 +39,13 @@ import {
   switchJeopardySet,
   resetJeopardyBoard,
   setJeopardyAutoUnlock,
+  submitPotGuess,
+  removePotEntry,
+  setPotActualAmount,
+  setPotEntriesOpen,
+  startPotReveal,
+  finalizePotReveal,
+  resetPotMoney,
   getPublicRoomState,
   getAdminRoomState,
 } from './rooms.js';
@@ -564,7 +575,7 @@ io.on('connection', (socket) => {
   function withAdminRoom(payload, cb, handler) {
     const admin = socket.data.admin || verifyAdminToken(payload?.token);
     if (!admin) return cb({ error: 'Unauthorized: Admin login required.' });
-    const room = getRoom(payload?.code || socket.data.roomCode);
+    const room = getRoom(payload?.code || payload?.roomCode || socket.data.roomCode);
     if (!room) return cb({ error: 'Room not found.' });
     handler(room, admin);
     broadcastRoomState(room);
@@ -634,6 +645,32 @@ io.on('connection', (socket) => {
   socket.on('admin:set-mode', (payload, cb = () => {}) => {
     withAdminRoom(payload, cb, (room) => {
       setRoomGameMode(room, payload.gameMode);
+    });
+  });
+
+  // ---------- STAGE DISPLAY & HOLIDAY COVER CONTROLS (ADMIN-ONLY) ----------
+
+  socket.on('stage:set-display', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      setStageDisplay(room, payload?.stageDisplay);
+    });
+  });
+
+  socket.on('stage:set-cover-animation', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      setCoverAnimated(room, payload?.animated);
+    });
+  });
+
+  socket.on('stage:set-cover-theme', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      setCoverTheme(room, payload?.theme);
+    });
+  });
+
+  socket.on('stage:replay-cover-intro', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      replayCoverIntro(room);
     });
   });
 
@@ -762,6 +799,110 @@ io.on('connection', (socket) => {
   socket.on('jeopardy:toggle-auto-unlock', (payload, cb = () => {}) => {
     withAdminRoom(payload, cb, (room) => {
       setJeopardyAutoUnlock(room, payload?.enabled);
+    });
+  });
+
+  // ---------- GUESS THE POT MONEY REAL-TIME EVENTS ----------
+
+  // Guest submits or updates their own Pot Money guess (no admin login needed)
+  socket.on('pot:submit-guess', (payload, cb = () => {}) => {
+    const code = payload?.code || socket.data.roomCode;
+    const room = getRoom(code);
+    if (!room) return cb({ error: 'Room not found.' });
+    const res = submitPotGuess(room, {
+      playerId: payload?.playerId || socket.data.playerId || null,
+      name: payload?.name,
+      avatar: payload?.avatar,
+      guess: payload?.guess,
+      isManual: false,
+    });
+    if (res.error) return cb({ error: res.error });
+    broadcastRoomState(room);
+    cb({ ok: true, entry: res.entry, room: getPublicRoomState(room) });
+  });
+
+  // Admin manually adds or updates an entry for any guest
+  socket.on('pot:admin-add-entry', (payload, cb = () => {}) => {
+    const admin = socket.data.admin || verifyAdminToken(payload?.token);
+    if (!admin) return cb({ error: 'Unauthorized: Admin login required.' });
+    const room = getRoom(payload?.code || payload?.roomCode || socket.data.roomCode);
+    if (!room) return cb({ error: 'Room not found.' });
+    const res = submitPotGuess(room, {
+      name: payload?.name,
+      avatar: payload?.avatar,
+      guess: payload?.guess,
+      isManual: true,
+    });
+    if (res.error) return cb({ error: res.error });
+    broadcastRoomState(room);
+    cb({ ok: true, entry: res.entry, room: getAdminRoomState(room) });
+  });
+
+  socket.on('pot:admin-remove-entry', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      removePotEntry(room, payload?.entryId);
+    });
+  });
+
+  socket.on('pot:admin-set-actual', (payload, cb = () => {}) => {
+    const admin = socket.data.admin || verifyAdminToken(payload?.token);
+    if (!admin) return cb({ error: 'Unauthorized: Admin login required.' });
+    const room = getRoom(payload?.code || payload?.roomCode || socket.data.roomCode);
+    if (!room) return cb({ error: 'Room not found.' });
+    const res = setPotActualAmount(room, payload?.amount);
+    if (res.error) return cb({ error: res.error });
+    broadcastRoomState(room);
+    cb({ ok: true, room: getAdminRoomState(room) });
+  });
+
+  socket.on('pot:admin-toggle-entries', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      setPotEntriesOpen(room, payload?.open);
+    });
+  });
+
+  // Start the dramatic spotlight hover animation -> auto-reveals winner + 2nd + 3rd after 4.8s
+  socket.on('pot:admin-start-reveal', (payload, cb = () => {}) => {
+    const admin = socket.data.admin || verifyAdminToken(payload?.token);
+    if (!admin) return cb({ error: 'Unauthorized: Admin login required.' });
+    const room = getRoom(payload?.code || payload?.roomCode || socket.data.roomCode);
+    if (!room) return cb({ error: 'Room not found.' });
+
+    const res = startPotReveal(room);
+    if (res.error) return cb({ error: res.error });
+
+    const expectedTick = res.revealTick;
+    broadcastRoomState(room);
+    cb({ ok: true, room: getAdminRoomState(room) });
+
+    // After 4.8s of suspenseful name-hover animation on Stage, reveal official pot & podium!
+    setTimeout(() => {
+      const liveRoom = getRoom(room.code);
+      if (
+        liveRoom &&
+        liveRoom.potMoney?.status === 'revealing' &&
+        liveRoom.potMoney?.revealTick === expectedTick
+      ) {
+        finalizePotReveal(liveRoom);
+        io.to(`room:${liveRoom.code}`).emit('pot:revealed', { revealTick: expectedTick });
+        io.to(`room:${liveRoom.code}:admin`).emit('pot:revealed', { revealTick: expectedTick });
+        broadcastRoomState(liveRoom);
+      }
+    }, 4800);
+  });
+
+  socket.on('pot:admin-finalize-now', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      finalizePotReveal(room);
+      io.to(`room:${room.code}`).emit('pot:revealed', {
+        revealTick: room.potMoney?.revealTick || 0,
+      });
+    });
+  });
+
+  socket.on('pot:admin-reset', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      resetPotMoney(room, { clearEntries: Boolean(payload?.clearEntries) });
     });
   });
 

@@ -13,6 +13,8 @@ import {
 } from '../lib/sound';
 import QRCodeBox from '../components/QRCodeBox';
 import JeopardyStage from '../components/JeopardyStage';
+import CoverPage from '../components/CoverPage';
+import PotMoneyStage from '../components/PotMoneyStage';
 
 export default function StageView() {
   const { code } = useParams();
@@ -139,7 +141,36 @@ export default function StageView() {
     );
   }
 
-  if (room.gameMode === 'holiday-jeopardy') {
+  const activeStageDisplay = room.stageDisplay || room.gameMode;
+
+  if (activeStageDisplay === 'cover') {
+    return (
+      <div key="stage-cover" className="stage-crossfade">
+        <CoverPage
+          theme={room.coverTheme || 'marquez'}
+          animated={room.coverAnimated !== false}
+          replayTick={room.coverReplayTick || 0}
+        />
+      </div>
+    );
+  }
+
+  if (activeStageDisplay === 'pot-money' || room.gameMode === 'pot-money') {
+    return (
+      <div key="stage-pot-money" className="stage-crossfade">
+        <PotMoneyStage
+          room={room}
+          joinUrl={joinUrl}
+          showQr={showQr}
+          onToggleQr={() => setShowQr((v) => !v)}
+          soundOn={soundOn}
+          onToggleSound={() => setSoundOn((v) => !v)}
+        />
+      </div>
+    );
+  }
+
+  if (activeStageDisplay === 'holiday-jeopardy' || room.gameMode === 'holiday-jeopardy') {
     const handleSelectTile = (categoryId, questionId) => {
       const socket = getSocket();
       socket.emit('jeopardy:select-tile', {
@@ -150,15 +181,17 @@ export default function StageView() {
     };
 
     return (
-      <JeopardyStage
-        room={room}
-        joinUrl={joinUrl}
-        showQr={showQr}
-        onToggleQr={() => setShowQr((v) => !v)}
-        soundOn={soundOn}
-        onToggleSound={() => setSoundOn((v) => !v)}
-        onSelectTile={handleSelectTile}
-      />
+      <div key="stage-jeopardy" className="stage-crossfade">
+        <JeopardyStage
+          room={room}
+          joinUrl={joinUrl}
+          showQr={showQr}
+          onToggleQr={() => setShowQr((v) => !v)}
+          soundOn={soundOn}
+          onToggleSound={() => setSoundOn((v) => !v)}
+          onSelectTile={handleSelectTile}
+        />
+      </div>
     );
   }
 
@@ -166,7 +199,10 @@ export default function StageView() {
   const runnerUps = room.buzzes.slice(1, 5);
 
   return (
-    <div className="relative z-10 min-h-screen flex flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto gap-6">
+    <div
+      key="stage-buzzer"
+      className="stage-crossfade relative z-10 min-h-screen flex flex-col p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto gap-6"
+    >
       {/* Stage Header */}
       <header className="festive-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

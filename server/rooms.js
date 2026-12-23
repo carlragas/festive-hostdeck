@@ -3,7 +3,11 @@ import { getDb, GAME_MODES } from './store.js';
 
 const rooms = new Map();
 
-const AVATARS = ['🎅', '🤶', '⛄', '🦌', '🎄', '🎁', '⭐', '🔔', '🧝', '🍪', '❄️', '🕯️'];
+const AVATARS = [
+  '🎅', '🤶', '⛄', '🦌', '🎄', '🎁', '⭐', '🔔', '🧝', '🍪', '❄️', '🕯️',
+  '🍗', '🧀', '🎂', '🍩', '🍫', '☕', '🥂', '🎉', '🎊', '🎤', '🎸', '👑',
+  '🐶', '🐱', '🐼', '🦊', '🐧', '🐻', '🦄', '🐸', '🦁', '🦋', '😎', '🤩',
+];
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -41,6 +45,10 @@ export function createRoom({
     hostName: hostAdmin.displayName || hostAdmin.username,
     createdAt: new Date().toISOString(),
     // Live gameplay state
+    stageDisplay: 'cover', // 'cover' | 'buzzer-trivia' | 'holiday-jeopardy' | 'pot-money' | 'gimme-5'
+    coverTheme: 'marquez', // 'marquez' | 'lava'
+    coverAnimated: true,
+    coverReplayTick: 0,
     currentQuestionIndex: 0,
     questionVisible: false,
     answerRevealed: false,
@@ -55,6 +63,15 @@ export function createRoom({
       usedTileIds: [],
       activeTile: null, // { categoryId, categoryTitle, questionId, value, prompt, answer, hint }
       autoUnlockOnSelect: false,
+    },
+    // Guess the Pot Money state
+    potMoney: {
+      actualAmount: null, // STRICTLY ADMIN-ONLY until status === 'revealed'
+      entriesOpen: true,
+      status: 'collecting', // 'collecting' | 'revealing' | 'revealed'
+      revealTick: 0,
+      targetWinnerEntryId: null, // used only during 'revealing' so Stage lands on the true winner
+      entries: [], // [{ id, playerId, name, avatar, guess, isManual, submittedAt }]
     },
   };
 
@@ -82,9 +99,11 @@ export function listRooms() {
           ? jSet
             ? jSet.name
             : 'Holiday Jeopardy'
-          : category
-            ? category.name
-            : 'No Category',
+          : room.gameMode === 'pot-money'
+            ? 'Guess the Pot Money'
+            : category
+              ? category.name
+              : 'No Category',
       jeopardySetId: room.jeopardy?.activeSetId || null,
       playerCount: room.players.size,
       hostName: room.hostName,
@@ -223,6 +242,168 @@ export function setJeopardyAutoUnlock(room, enabled) {
   if (!room.jeopardy) return;
   room.jeopardy.autoUnlockOnSelect =
     enabled !== undefined ? Boolean(enabled) : !room.jeopardy.autoUnlockOnSelect;
+}
+
+// ---------- GUESS THE POT MONEY HELPERS ----------
+
+function ensurePotMoney(room) {
+  if (!room.potMoney) {
+    room.potMoney = {
+      actualAmount: null,
+      entriesOpen: true,
+      status: 'collecting',
+      revealTick: 0,
+      targetWinnerEntryId: null,
+      entries: [],
+    };
+  }
+  return room.potMoney;
+}
+
+export function computePotMoneyRankings(potMoney) {
+  if (!potMoney || potMoney.actualAmount === null || !potMoney.entries.length) {
+    return [];
+  }
+  const actual = Number(potMoney.actualAmount);
+  return [...potMoney.entries]
+    .map((e) => {
+      const guess = Number(e.guess);
+      const signedDiff = Number((guess - actual).toFixed(2));
+      const diff = Math.abs(signedDiff);
+      return {
+        id: e.id,
+        playerId: e.playerId || null,
+        name: e.name,
+        avatar: e.avatar,
+        guess,
+        diff,
+        signedDiff,
+        isExact: diff === 0,
+        submittedAt: e.submittedAt,
+      };
+    })
+    .sort((a, b) => a.diff - b.diff || a.submittedAt - b.submittedAt)
+    .map((item, idx) => ({
+      ...item,
+      rank: idx + 1,
+    }));
+}
+
+export function submitPotGuess(room, { playerId = null, name, avatar, guess, isManual = false }) {
+  const pm = ensurePotMoney(room);
+  if (!isManual && !pm.entriesOpen) {
+    return { error: 'Submissions are currently locked by the host.' };
+  }
+  if (!isManual && pm.status !== 'collecting') {
+    return { error: 'The reveal has already started!' };
+  }
+
+  const parsedGuess = Number(guess);
+  if (!Number.isFinite(parsedGuess) || parsedGuess < 0) {
+    return { error: 'Please enter a valid Peso amount.' };
+  }
+  const roundedGuess = Math.round(parsedGuess * 100) / 100;
+
+  let cleanName = String(name || '').trim().slice(0, 32);
+  let chosenAvatar = avatar;
+
+  if (playerId && room.players.has(playerId)) {
+    const p = room.players.get(playerId);
+    cleanName = cleanName || p.name;
+    chosenAvatar = chosenAvatar || p.avatar;
+  }
+
+  if (!cleanName) {
+    return { error: 'Please enter a name.' };
+  }
+
+  // Update existing entry if same playerId or same name (case-insensitive)
+  const existing = pm.entries.find(
+    (e) =>
+      (playerId && e.playerId === playerId) ||
+      e.name.toLowerCase() === cleanName.toLowerCase()
+  );
+
+  if (existing) {
+    existing.name = cleanName;
+    existing.guess = roundedGuess;
+    if (chosenAvatar) existing.avatar = chosenAvatar;
+    existing.submittedAt = Date.now();
+    return { ok: true, entry: existing, updated: true };
+  }
+
+  const entry = {
+    id: `pot-${crypto.randomBytes(5).toString('hex')}`,
+    playerId: playerId || null,
+    name: cleanName,
+    avatar: chosenAvatar || AVATARS[pm.entries.length % AVATARS.length],
+    guess: roundedGuess,
+    isManual: Boolean(isManual),
+    submittedAt: Date.now(),
+  };
+
+  pm.entries.push(entry);
+  return { ok: true, entry, updated: false };
+}
+
+export function removePotEntry(room, entryId) {
+  const pm = ensurePotMoney(room);
+  const before = pm.entries.length;
+  pm.entries = pm.entries.filter((e) => e.id !== entryId);
+  return pm.entries.length !== before;
+}
+
+export function setPotActualAmount(room, amount) {
+  const pm = ensurePotMoney(room);
+  if (amount === null || amount === '' || amount === undefined) {
+    pm.actualAmount = null;
+    return { ok: true };
+  }
+  const parsed = Number(amount);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { error: 'Please enter a valid Peso amount for the official pot.' };
+  }
+  pm.actualAmount = Math.round(parsed * 100) / 100;
+  return { ok: true, actualAmount: pm.actualAmount };
+}
+
+export function setPotEntriesOpen(room, open) {
+  const pm = ensurePotMoney(room);
+  pm.entriesOpen = open !== undefined ? Boolean(open) : !pm.entriesOpen;
+}
+
+export function startPotReveal(room) {
+  const pm = ensurePotMoney(room);
+  if (pm.actualAmount === null) {
+    return { error: 'Enter the secret official Pot Money total first!' };
+  }
+  if (pm.entries.length === 0) {
+    return { error: 'Add at least one guess before finding the closest winner!' };
+  }
+  const rankings = computePotMoneyRankings(pm);
+  pm.entriesOpen = false;
+  pm.status = 'revealing';
+  pm.revealTick = (pm.revealTick || 0) + 1;
+  pm.targetWinnerEntryId = rankings[0]?.id || null;
+  return { ok: true, winnerEntryId: pm.targetWinnerEntryId, revealTick: pm.revealTick };
+}
+
+export function finalizePotReveal(room) {
+  const pm = ensurePotMoney(room);
+  if (pm.actualAmount === null || pm.entries.length === 0) return false;
+  pm.status = 'revealed';
+  return true;
+}
+
+export function resetPotMoney(room, { clearEntries = false } = {}) {
+  const pm = ensurePotMoney(room);
+  pm.status = 'collecting';
+  pm.entriesOpen = true;
+  pm.targetWinnerEntryId = null;
+  if (clearEntries) {
+    pm.entries = [];
+    pm.actualAmount = null;
+  }
 }
 
 export function getCurrentQuestion(room) {
@@ -385,6 +566,42 @@ export function setRoomGameMode(room, gameMode) {
   return true;
 }
 
+const VALID_STAGE_DISPLAYS = ['cover', 'buzzer-trivia', 'holiday-jeopardy', 'pot-money', 'gimme-5'];
+
+export function setStageDisplay(room, stageDisplay) {
+  if (!VALID_STAGE_DISPLAYS.includes(stageDisplay)) return false;
+  const prevDisplay = room.stageDisplay;
+  room.stageDisplay = stageDisplay;
+  if (stageDisplay === 'cover') {
+    if (prevDisplay !== 'cover') {
+      room.coverReplayTick = (room.coverReplayTick || 0) + 1;
+    }
+  } else {
+    // Sync active game mode without resetting players, scores/winnings, or Jeopardy progress
+    const mode = GAME_MODES.find((m) => m.id === stageDisplay);
+    if (mode && room.gameMode !== mode.id) {
+      room.gameMode = mode.id;
+      room.buzzerOpen = false;
+      room.buzzes = [];
+    }
+  }
+  return true;
+}
+
+export function setCoverAnimated(room, animated) {
+  room.coverAnimated = Boolean(animated);
+}
+
+export function setCoverTheme(room, theme) {
+  if (theme !== 'marquez' && theme !== 'lava') return false;
+  room.coverTheme = theme;
+  return true;
+}
+
+export function replayCoverIntro(room) {
+  room.coverReplayTick = (room.coverReplayTick || 0) + 1;
+}
+
 export function setQuestionIndex(room, index) {
   const category = getCategoryForRoom(room);
   if (!category || !category.questions.length) return;
@@ -461,6 +678,29 @@ function serializePublicJeopardy(room) {
   };
 }
 
+function serializePublicPotMoney(room) {
+  const pm = ensurePotMoney(room);
+  const isRevealed = pm.status === 'revealed';
+  return {
+    entriesOpen: pm.entriesOpen,
+    status: pm.status, // 'collecting' | 'revealing' | 'revealed'
+    revealTick: pm.revealTick || 0,
+    hasActualAmount: pm.actualAmount !== null,
+    targetWinnerEntryId: pm.status === 'revealing' || isRevealed ? pm.targetWinnerEntryId : null,
+    // STRICTLY omit actualAmount and rankings until status === 'revealed'!
+    actualAmount: isRevealed ? pm.actualAmount : null,
+    rankings: isRevealed ? computePotMoneyRankings(pm) : [],
+    entries: pm.entries.map((e) => ({
+      id: e.id,
+      playerId: e.playerId,
+      name: e.name,
+      avatar: e.avatar,
+      guess: e.guess,
+      isManual: e.isManual,
+    })),
+  };
+}
+
 /**
  * Public state sent to Players (Button View) and Stage/TV (Question View).
  * STRICTLY omits answers unless room.answerRevealed === true.
@@ -486,6 +726,10 @@ export function getPublicRoomState(room) {
     code: room.code,
     name: room.name,
     gameMode: room.gameMode,
+    stageDisplay: room.stageDisplay || 'cover',
+    coverTheme: room.coverTheme || 'marquez',
+    coverAnimated: room.coverAnimated !== false,
+    coverReplayTick: room.coverReplayTick || 0,
     playMode: room.playMode,
     hostName: room.hostName,
     category: category
@@ -504,6 +748,7 @@ export function getPublicRoomState(room) {
     hintVisible: room.hintVisible,
     currentQuestion,
     jeopardy: serializePublicJeopardy(room),
+    potMoney: serializePublicPotMoney(room),
     buzzerOpen: room.buzzerOpen,
     buzzes: room.buzzes.map((b) => ({
       playerId: b.playerId,
@@ -572,6 +817,10 @@ export function getAdminRoomState(room) {
               })),
           }))
         : [],
+    },
+    adminPotMoney: {
+      actualAmount: room.potMoney?.actualAmount ?? null,
+      rankings: computePotMoneyRankings(room.potMoney),
     },
   };
 }

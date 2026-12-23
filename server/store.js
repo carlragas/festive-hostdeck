@@ -29,6 +29,15 @@ export const GAME_MODES = [
     status: 'active',
   },
   {
+    id: 'pot-money',
+    name: 'Guess the Pot Money',
+    shortName: 'Pot Money',
+    description:
+      'Guests or host enter guesses for the secret party pot total! Press Find Closest for a dramatic spotlight animation revealing 1st, 2nd & 3rd closest.',
+    icon: 'coins',
+    status: 'active',
+  },
+  {
     id: 'gimme-5',
     name: 'Gimme 5',
     shortName: 'Gimme 5',

@@ -1,10 +1,10 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { Zap, Lock, Trophy, LogOut, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Zap, Lock, Trophy, LogOut, Sparkles, CheckCircle2, Coins } from 'lucide-react';
 import { getSocket } from '../lib/socket';
 import { playBuzzSound, playUnlockSound } from '../lib/sound';
-
-const AVATARS = ['🎅', '🤶', '⛄', '🦌', '🎄', '🎁', '⭐', '🔔', '🧝', '🍪', '❄️', '🕯️'];
+import { AVATARS } from '../lib/avatars';
+import { formatPesoExact, formatCloseness } from '../components/PotMoneyStage';
 
 export default function PlayerView() {
   const { code } = useParams();
@@ -26,6 +26,9 @@ export default function PlayerView() {
     location.state?.avatar || localStorage.getItem('xmas2026_player_avatar') || '🎅'
   );
   const [pressedVisual, setPressedVisual] = useState(false);
+  const [potGuessInput, setPotGuessInput] = useState('');
+  const [potSubmitting, setPotSubmitting] = useState(false);
+  const [potMessage, setPotMessage] = useState('');
 
   const playerRef = useRef(null);
   const roomRef = useRef(null);
@@ -202,7 +205,7 @@ export default function PlayerView() {
               placeholder="Your Name / Team Name"
               className="w-full px-4 py-3 rounded-2xl bg-emerald-950/80 border border-emerald-700 focus:border-amber-400 focus:outline-none text-white"
             />
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-6 gap-2 max-h-44 overflow-y-auto pr-1">
               {AVATARS.map((item) => (
                 <button
                   key={item}
@@ -243,7 +246,45 @@ export default function PlayerView() {
 
   const myRank = room.players.findIndex((p) => p.id === player.id) + 1;
   const isJeopardy = room.gameMode === 'holiday-jeopardy';
+  const isPotMoney = room.gameMode === 'pot-money';
   const activeJeopardyTile = isJeopardy ? room.jeopardy?.activeTile || null : null;
+  const pot = room.potMoney || { entriesOpen: true, status: 'collecting', entries: [], rankings: [] };
+  const myPotEntry = isPotMoney
+    ? (pot.entries || []).find(
+        (e) => e.playerId === player.id || e.name.toLowerCase() === player.name.toLowerCase()
+      )
+    : null;
+  const myPotRanking = isPotMoney
+    ? (pot.rankings || []).find(
+        (r) => r.playerId === player.id || r.name.toLowerCase() === player.name.toLowerCase()
+      )
+    : null;
+
+  const handleSubmitPotGuess = (e) => {
+    e.preventDefault();
+    if (potGuessInput.trim() === '') return;
+    setPotSubmitting(true);
+    setPotMessage('');
+    const socket = getSocket();
+    socket.emit(
+      'pot:submit-guess',
+      {
+        code: roomCode,
+        playerId: player.id,
+        name: player.name,
+        avatar: player.avatar,
+        guess: Number(potGuessInput),
+      },
+      (res) => {
+        setPotSubmitting(false);
+        if (res?.error) {
+          setPotMessage(res.error);
+        } else {
+          setPotMessage('Your guess is locked in! Watch the big screen!');
+        }
+      }
+    );
+  };
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col justify-between p-4 max-w-lg mx-auto">
@@ -285,7 +326,9 @@ export default function PlayerView() {
           <span>
             {isJeopardy
               ? room.jeopardy?.setName || 'Holiday Jeopardy'
-              : room.category?.name || 'Waiting for category...'}
+              : isPotMoney
+                ? 'Guess the Pot Money'
+                : room.category?.name || 'Waiting for category...'}
           </span>
           <span className="text-emerald-400">•</span>
           <span className="uppercase tracking-wider text-emerald-200">
@@ -293,7 +336,9 @@ export default function PlayerView() {
               ? 'Buzzer Mode'
               : isJeopardy
                 ? 'Jeopardy'
-                : room.gameMode}
+                : isPotMoney
+                  ? 'Pot Money'
+                  : room.gameMode}
           </span>
         </div>
       </div>
@@ -441,6 +486,123 @@ export default function PlayerView() {
               </span>
             )}
           </div>
+        </main>
+      ) : isPotMoney ? (
+        <main className="flex-1 flex flex-col items-center justify-center py-4 gap-4">
+          {pot.status === 'revealed' && pot.actualAmount !== null ? (
+            <div className="w-full festive-card rounded-3xl p-6 text-center space-y-4 border-amber-300/60">
+              <div className="text-xs uppercase tracking-widest font-bold text-amber-300">
+                Official Christmas Pot Total
+              </div>
+              <div className="font-display text-4xl font-extrabold text-amber-300">
+                {formatPesoExact(pot.actualAmount)}
+              </div>
+              {pot.rankings?.[0] && (
+                <div className="rounded-2xl bg-amber-400/20 border border-amber-300/60 p-4 space-y-1">
+                  <div className="text-xs uppercase tracking-wider font-bold text-yellow-200">
+                    🏆 Closest Winner
+                  </div>
+                  <div className="font-display text-2xl font-bold text-white">
+                    {pot.rankings[0].avatar} {pot.rankings[0].name}
+                  </div>
+                  <div className="text-sm font-semibold text-amber-200">
+                    Guessed {formatPesoExact(pot.rankings[0].guess)} •{' '}
+                    {formatCloseness(pot.rankings[0])}
+                  </div>
+                </div>
+              )}
+              {myPotRanking && (
+                <div className="rounded-xl bg-emerald-950/80 border border-emerald-700 p-3 text-sm text-emerald-100">
+                  You placed <strong className="text-amber-300">#{myPotRanking.rank}</strong> with{' '}
+                  <strong>{formatPesoExact(myPotRanking.guess)}</strong> —{' '}
+                  {formatCloseness(myPotRanking)}
+                </div>
+              )}
+            </div>
+          ) : pot.status === 'revealing' ? (
+            <div className="w-full festive-card rounded-3xl p-8 text-center space-y-3 border-amber-300/60 animate-pulse">
+              <div className="text-5xl">✨💰✨</div>
+              <h2 className="font-display text-2xl font-bold text-amber-200">
+                Finding the Closest Guess!
+              </h2>
+              <p className="text-sm text-emerald-200/85">
+                Look at the big screen — the spotlight is picking the winner!
+              </p>
+              {myPotEntry && (
+                <div className="inline-block px-4 py-1.5 rounded-full bg-emerald-950/80 border border-amber-300/40 text-sm font-bold text-amber-200">
+                  Your Guess: {formatPesoExact(myPotEntry.guess)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="w-full festive-card rounded-3xl p-6 space-y-4">
+              <div className="text-center space-y-1">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-2xl">
+                  💰
+                </div>
+                <h2 className="font-display text-2xl font-bold text-white">
+                  Guess the Pot Money!
+                </h2>
+                <p className="text-xs text-emerald-200/80">
+                  How much total cash do you think is in the Christmas party pot?
+                </p>
+              </div>
+
+              {myPotEntry && (
+                <div className="rounded-2xl bg-emerald-500/20 border border-emerald-400/50 px-4 py-3 text-center">
+                  <div className="text-[11px] uppercase tracking-widest font-bold text-emerald-200">
+                    Your Current Guess
+                  </div>
+                  <div className="font-display text-3xl font-extrabold text-amber-300">
+                    {formatPesoExact(myPotEntry.guess)}
+                  </div>
+                </div>
+              )}
+
+              {pot.entriesOpen ? (
+                <form onSubmit={handleSubmitPotGuess} className="space-y-3">
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-2xl text-amber-300">
+                      ₱
+                    </span>
+                    <input
+                      type="number"
+                      required
+                      step="any"
+                      min="0"
+                      inputMode="decimal"
+                      value={potGuessInput}
+                      onChange={(e) => setPotGuessInput(e.target.value)}
+                      placeholder="Enter your guess (e.g. 15000)"
+                      className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-emerald-950/85 border border-emerald-700 focus:border-amber-400 focus:outline-none text-white font-display text-xl font-bold"
+                    />
+                  </div>
+                  {potMessage && (
+                    <div className="text-xs text-center font-semibold text-amber-200">
+                      {potMessage}
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={potSubmitting}
+                    className="w-full py-3.5 rounded-2xl font-display font-bold text-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-emerald-950 shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    <Coins className="w-5 h-5" />
+                    {potSubmitting
+                      ? 'Saving...'
+                      : myPotEntry
+                        ? 'Update My Guess'
+                        : 'Submit My Guess'}
+                  </button>
+                </form>
+              ) : (
+                <div className="rounded-2xl bg-emerald-950/80 border border-emerald-800 p-4 text-center text-sm text-amber-200">
+                  <Lock className="w-5 h-5 mx-auto mb-1 text-amber-300" />
+                  Submissions are locked — watch the big screen for the reveal!
+                </div>
+              )}
+            </div>
+          )}
         </main>
       ) : (
         <main className="flex-1 flex items-center justify-center">

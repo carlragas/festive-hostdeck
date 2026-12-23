@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatPeso } from './JeopardyStage';
+import StageControlBar from './StageControlBar';
 
 const ROW_INDICES = [0, 1, 2, 3];
 
@@ -49,7 +50,7 @@ export default function JeopardyAdminHost({
   return (
     <div className="relative z-10 min-h-screen flex flex-col">
       {/* Top Control Header */}
-      <header className="border-b border-emerald-800/80 bg-emerald-950/90 backdrop-blur-md sticky top-0 z-20">
+      <header className="border-b border-emerald-800/80 bg-emerald-950/95 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
@@ -149,6 +150,9 @@ export default function JeopardyAdminHost({
           </div>
         </div>
       </header>
+
+      {/* Prominent Mobile-First Centered Stage Screen Control */}
+      <StageControlBar room={room} emitAdmin={emitAdmin} />
 
       {/* Main Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">

@@ -71,3 +71,17 @@ export function playWrongSound() {
   playTone({ freq: 185, duration: 0.2, type: 'sawtooth', gain: 0.18, delay: 0 });
   playTone({ freq: 145, duration: 0.32, type: 'sawtooth', gain: 0.2, delay: 0.16 });
 }
+
+export function playTickSound(freq = 540) {
+  // Crisp roulette / spotlight jump tick
+  playTone({ freq, duration: 0.055, type: 'triangle', gain: 0.16, delay: 0 });
+}
+
+export function playFanfareSound() {
+  // Festive Christmas winner fanfare!
+  playTone({ freq: 523.25, duration: 0.14, type: 'triangle', gain: 0.22, delay: 0 });
+  playTone({ freq: 659.25, duration: 0.14, type: 'triangle', gain: 0.24, delay: 0.1 });
+  playTone({ freq: 783.99, duration: 0.16, type: 'triangle', gain: 0.26, delay: 0.2 });
+  playTone({ freq: 1046.5, duration: 0.48, type: 'triangle', gain: 0.3, delay: 0.32 });
+  playTone({ freq: 783.99, duration: 0.45, type: 'sine', gain: 0.18, delay: 0.32 });
+}

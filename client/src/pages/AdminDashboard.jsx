@@ -12,6 +12,7 @@ import {
   Zap,
   Hand,
   Grid3X3,
+  Coins,
   Edit3,
   Check,
   X,
@@ -230,7 +231,7 @@ export default function AdminDashboard() {
   return (
     <div className="relative z-10 min-h-screen flex flex-col">
       {/* Header */}
-      <header className="border-b border-emerald-800/70 bg-emerald-950/70 backdrop-blur-md">
+      <header className="border-b border-emerald-800/70 bg-emerald-950/95">
         <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link to="/" className="text-2xl" title="Guest Join Home">
@@ -386,6 +387,8 @@ export default function AdminDashboard() {
                                 <Zap className="w-4 h-4 text-amber-300" />
                               ) : mode.icon === 'grid' ? (
                                 <Grid3X3 className="w-4 h-4 text-amber-300" />
+                              ) : mode.icon === 'coins' ? (
+                                <Coins className="w-4 h-4 text-amber-300" />
                               ) : (
                                 <Hand className="w-4 h-4 text-emerald-300" />
                               )}
@@ -423,6 +426,13 @@ export default function AdminDashboard() {
                           </option>
                         ))}
                       </select>
+                    </div>
+                  ) : selectedMode === 'pot-money' ? (
+                    <div className="flex flex-col justify-center rounded-2xl bg-emerald-950/70 border border-amber-300/30 px-3.5 py-2.5 text-xs text-amber-200">
+                      <span className="font-bold">No Category Needed!</span>
+                      <span className="text-emerald-200/80 mt-0.5">
+                        Enter the secret pot total inside the Host View.
+                      </span>
                     </div>
                   ) : (
                     <div>

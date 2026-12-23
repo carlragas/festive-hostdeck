@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-export default function Snowfall({ count = 24 }) {
+export default function Snowfall({ count = 14 }) {
   const flakes = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({

@@ -7,7 +7,7 @@ export default function AdminLogin() {
   const { admin, loading, login } = useAuth();
   const navigate = useNavigate();
 
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -64,6 +64,7 @@ export default function AdminLogin() {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                placeholder="Enter admin username"
                 className="w-full px-4 py-3 rounded-2xl bg-emerald-950/80 border border-emerald-700 focus:border-amber-400 focus:outline-none text-white"
               />
             </div>
@@ -97,11 +98,6 @@ export default function AdminLogin() {
               {submitting ? 'Signing In...' : 'Sign In as Admin'}
             </button>
           </form>
-
-          <p className="text-center text-xs text-emerald-300/60 mt-5">
-            Default local host login: <code className="text-amber-200">admin</code> /{' '}
-            <code className="text-amber-200">christmas2026</code>
-          </p>
         </div>
       </main>
     </div>
