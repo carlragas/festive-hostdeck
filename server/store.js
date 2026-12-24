@@ -3,31 +3,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from './auth.js';
-import { createJeopardySeedSets } from './jeopardySeed.js';
+import { createJeopardySeedSets, createJeopardySet4 } from './jeopardySeed.js';
+import { createExtraTriviaCategories } from './triviaExtraSeed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
 export const GAME_MODES = [
-  {
-    id: 'buzzer-trivia',
-    name: 'Fastest Finger Buzzer',
-    shortName: 'Buzzer',
-    description:
-      'Players race to hit the buzzer first! Includes Question Stage View, Admin Control + Answer Sheet View, and Player Buzzer View.',
-    icon: 'zap',
-    status: 'active',
-  },
-  {
-    id: 'holiday-jeopardy',
-    name: 'Holiday Jeopardy',
-    shortName: 'Jeopardy',
-    description:
-      'Classic 5×4 Christmas Jeopardy board with ₱50–₱500 tiles, open-buzzer steals, and 3 reusable Pinoy holiday sets!',
-    icon: 'grid',
-    status: 'active',
-  },
   {
     id: 'pot-money',
     name: 'Guess the Pot Money',
@@ -38,13 +21,31 @@ export const GAME_MODES = [
     status: 'active',
   },
   {
-    id: 'gimme-5',
-    name: 'Gimme 5',
-    shortName: 'Gimme 5',
+    id: 'hidden-treasures',
+    name: '10 Hidden Treasures',
+    shortName: '10 Hidden',
     description:
-      'Eat Bulaga-inspired rapid-fire category challenge! Name 5 items before time runs out. (Coming next — shares the same category system.)',
-    icon: 'hand',
-    status: 'coming-soon',
+      'Jeopardy-style live prize board for 10 hidden cards around the venue: (1) Golden ₱500, (3) ₱300, and (6) ₱100. Host ticks off claimed cards live!',
+    icon: 'gift',
+    status: 'active',
+  },
+  {
+    id: 'buzzer-trivia',
+    name: 'Classic Trivia',
+    shortName: 'Classic Trivia',
+    description:
+      'Fastest Finger Buzzer trivia! Includes Question Stage View, Admin Control + Answer Sheet View, and Player Buzzer View.',
+    icon: 'zap',
+    status: 'active',
+  },
+  {
+    id: 'holiday-jeopardy',
+    name: 'Holiday Jeopardy',
+    shortName: 'Jeopardy',
+    description:
+      'Classic Christmas Jeopardy board with ₱50–₱200 + Golden ₱500 jackpot, open-buzzer steals, and 3 reusable Pinoy holiday sets!',
+    icon: 'grid',
+    status: 'active',
   },
 ];
 
@@ -201,6 +202,7 @@ function createSeedData() {
           },
         ],
       },
+      ...createExtraTriviaCategories(),
     ],
     jeopardySets: createJeopardySeedSets(),
   };
@@ -248,6 +250,18 @@ export function initStore() {
                 migrated = true;
               }
             }
+          }
+        }
+        // Append Set 4 ("Witty & Modern Pasko") to existing db.json without wiping Sets 1–3
+        if (!db.jeopardySets.some((s) => s.id === 'jeopardy-set-4')) {
+          db.jeopardySets.push(createJeopardySet4());
+          migrated = true;
+        }
+        // Append 3 new buzzer-trivia categories without wiping existing categories
+        for (const extraCat of createExtraTriviaCategories()) {
+          if (!db.categories.some((c) => c.id === extraCat.id)) {
+            db.categories.push(extraCat);
+            migrated = true;
           }
         }
         if (migrated) saveStore();

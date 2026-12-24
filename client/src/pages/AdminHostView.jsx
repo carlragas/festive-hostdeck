@@ -24,14 +24,17 @@ import {
 import { getSocket } from '../lib/socket';
 import { apiRequest, getAdminToken } from '../lib/api';
 import { playBuzzSound } from '../lib/sound';
+import { useConfirm } from '../context/ConfirmContext';
 import JeopardyAdminHost from '../components/JeopardyAdminHost';
 import PotMoneyAdminHost from '../components/PotMoneyAdminHost';
+import HiddenTreasuresAdminHost from '../components/HiddenTreasuresAdminHost';
 import StageControlBar from '../components/StageControlBar';
 
 export default function AdminHostView() {
   const { code } = useParams();
   const roomCode = (code || '').toUpperCase();
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const [room, setRoom] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -110,7 +113,13 @@ export default function AdminHostView() {
   };
 
   const handleEndRoom = async () => {
-    if (!window.confirm(`End live room ${roomCode} for all players?`)) return;
+    const ok = await confirm({
+      title: `End Live Room ${roomCode}?`,
+      message: 'This will disconnect all joined players and close the Stage View.',
+      confirmText: 'End Room',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await apiRequest(`/api/admin/rooms/${roomCode}`, { method: 'DELETE', auth: true });
       navigate('/admin');
@@ -143,6 +152,20 @@ export default function AdminHostView() {
           Loading Admin Host Panel ({roomCode})...
         </div>
       </div>
+    );
+  }
+
+  if (room.gameMode === 'hidden-treasures') {
+    return (
+      <HiddenTreasuresAdminHost
+        room={room}
+        emitAdmin={emitAdmin}
+        copied={copied}
+        onCopyJoinLink={handleCopyJoinLink}
+        soundOn={soundOn}
+        onToggleSound={() => setSoundOn((v) => !v)}
+        onEndRoom={handleEndRoom}
+      />
     );
   }
 
@@ -414,10 +437,17 @@ export default function AdminHostView() {
             {currentQ ? (
               <div className="space-y-4">
                 <div className="rounded-2xl bg-emerald-950/85 border border-emerald-700/80 p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-amber-300">
-                      Question {currentQ.index + 1} ({currentQ.points} pts)
-                    </span>
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-amber-300">
+                        Question {currentQ.index + 1} ({currentQ.points} pts)
+                      </span>
+                      {currentQ.used && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold text-[10px] uppercase tracking-wider">
+                          <Check className="w-3 h-3" /> Done
+                        </span>
+                      )}
+                    </div>
                     <span className="text-emerald-300/80">
                       Stage: {room.questionVisible ? 'Visible' : 'Hidden'}
                     </span>
@@ -480,16 +510,58 @@ export default function AdminHostView() {
                         ? 'bg-amber-400 text-emerald-950'
                         : 'bg-red-600/80 hover:bg-red-600 text-white'
                     }`}
+                    title={
+                      room.answerRevealed
+                        ? 'Click again to hide answer and revert Done status'
+                        : 'Reveal answer on Stage and mark question as Done'
+                    }
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {room.answerRevealed ? 'Answer Revealed' : 'Reveal Answer on Stage'}
+                    {room.answerRevealed ? 'Answer Revealed (Revert Done)' : 'Reveal Answer on Stage'}
                   </button>
+
+                  {currentQ.used && !room.answerRevealed && (
+                    <button
+                      onClick={() =>
+                        emitAdmin('admin:toggle-trivia-used', {
+                          questionId: currentQ.id,
+                          used: false,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-amber-300/40 text-amber-200 font-bold text-xs cursor-pointer transition"
+                      title="Unmark this question as Done"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Revert Done
+                    </button>
+                  )}
                 </div>
 
                 {/* Full Category Answer Sheet Quick-Jump List */}
                 <div className="pt-2 border-t border-emerald-800/70">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-300/75 mb-2">
-                    All Questions in This Category (Click to Jump)
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-300/75">
+                      All Questions in This Category ({answerSheet.filter((q) => q.used).length}/
+                      {answerSheet.length} done)
+                    </div>
+                    {(room.usedTriviaQuestionIds?.length || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: 'Reset All Used Trivia Questions?',
+                            message: `This will clear the Done status on all ${room.usedTriviaQuestionIds.length} played questions across every category.`,
+                            confirmText: 'Reset All Used',
+                            variant: 'warning',
+                          });
+                          if (ok) emitAdmin('admin:reset-used-trivia');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-[11px] font-bold text-amber-200 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Reset All Used ({room.usedTriviaQuestionIds.length})
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                     {answerSheet.map((item) => (
@@ -505,11 +577,24 @@ export default function AdminHostView() {
                         className={`w-full text-left px-3 py-2 rounded-xl border text-xs transition cursor-pointer ${
                           item.index === currentQ.index
                             ? 'bg-amber-400/20 border-amber-300 text-white'
-                            : 'bg-emerald-950/50 border-emerald-800/70 text-emerald-200 hover:bg-emerald-900/50'
+                            : item.used
+                              ? 'bg-slate-950/60 border-emerald-900/50 text-emerald-400/55 opacity-55 hover:opacity-80'
+                              : 'bg-emerald-950/50 border-emerald-800/70 text-emerald-200 hover:bg-emerald-900/50'
                         }`}
                       >
-                        <div className="font-semibold truncate">
-                          Q{item.index + 1}: {item.prompt}
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            className={`font-semibold truncate ${
+                              item.used ? 'line-through' : ''
+                            }`}
+                          >
+                            Q{item.index + 1}: {item.prompt}
+                          </div>
+                          {item.used && (
+                            <span className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-300">
+                              <Check className="w-2.5 h-2.5" /> Done
+                            </span>
+                          )}
                         </div>
                         <div className="text-emerald-300/90 truncate mt-0.5">
                           Ans: <span className="font-bold">{item.answer}</span> ({item.points} pts)

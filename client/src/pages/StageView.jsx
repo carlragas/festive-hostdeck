@@ -15,6 +15,7 @@ import QRCodeBox from '../components/QRCodeBox';
 import JeopardyStage from '../components/JeopardyStage';
 import CoverPage from '../components/CoverPage';
 import PotMoneyStage from '../components/PotMoneyStage';
+import HiddenTreasuresStage from '../components/HiddenTreasuresStage';
 
 export default function StageView() {
   const { code } = useParams();
@@ -90,6 +91,10 @@ export default function StageView() {
       else if (outcome === 'wrong') playWrongSound();
     };
 
+    const onTreasureClaimed = () => {
+      if (soundRef.current) playCorrectSound();
+    };
+
     const onClosed = () => {
       setError('This game room has been closed by the host.');
     };
@@ -99,6 +104,7 @@ export default function StageView() {
     socket.on('buzzer:state', onBuzzerState);
     socket.on('jeopardy:tile-selected', onTileSelected);
     socket.on('jeopardy:outcome', onJeopardyOutcome);
+    socket.on('treasures:claimed', onTreasureClaimed);
     socket.on('room:closed', onClosed);
     socket.on('connect', connectStage);
 
@@ -108,6 +114,7 @@ export default function StageView() {
       socket.off('buzzer:state', onBuzzerState);
       socket.off('jeopardy:tile-selected', onTileSelected);
       socket.off('jeopardy:outcome', onJeopardyOutcome);
+      socket.off('treasures:claimed', onTreasureClaimed);
       socket.off('room:closed', onClosed);
       socket.off('connect', connectStage);
     };
@@ -150,6 +157,18 @@ export default function StageView() {
           theme={room.coverTheme || 'marquez'}
           animated={room.coverAnimated !== false}
           replayTick={room.coverReplayTick || 0}
+        />
+      </div>
+    );
+  }
+
+  if (activeStageDisplay === 'hidden-treasures' || room.gameMode === 'hidden-treasures') {
+    return (
+      <div key="stage-treasures" className="stage-crossfade">
+        <HiddenTreasuresStage
+          room={room}
+          soundOn={soundOn}
+          onToggleSound={() => setSoundOn((v) => !v)}
         />
       </div>
     );
@@ -260,11 +279,8 @@ export default function StageView() {
             {room.questionVisible && room.currentQuestion ? (
               <div className="w-full max-w-3xl space-y-6">
                 <div className="flex items-center justify-center gap-3">
-                  <span className="px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold text-sm">
-                    Question {room.currentQuestion.index + 1} of {room.currentQuestion.total}
-                  </span>
-                  <span className="px-4 py-1 rounded-full bg-red-600/30 border border-red-400/40 text-red-100 font-bold text-sm">
-                    {room.currentQuestion.points} PTS
+                  <span className="px-5 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 font-display font-bold text-base sm:text-lg tracking-wide">
+                    ₱{room.currentQuestion.points} Pesos
                   </span>
                 </div>
 

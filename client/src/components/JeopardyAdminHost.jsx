@@ -22,6 +22,7 @@ import {
 import { Link } from 'react-router-dom';
 import { formatPeso } from './JeopardyStage';
 import StageControlBar from './StageControlBar';
+import { useConfirm } from '../context/ConfirmContext';
 
 const ROW_INDICES = [0, 1, 2, 3];
 
@@ -43,6 +44,7 @@ export default function JeopardyAdminHost({
   const sets = adminJeopardy.sets || [];
   const board = adminJeopardy.board || [];
   const firstBuzz = room.buzzes[0] || null;
+  const confirm = useConfirm();
 
   const totalTiles = board.reduce((sum, cat) => sum + (cat.tiles?.length || 0), 0);
   const usedCount = (publicJeopardy.usedTileIds || []).length;
@@ -80,14 +82,19 @@ export default function JeopardyAdminHost({
             {/* Set Switcher */}
             <select
               value={publicJeopardy.activeSetId || ''}
-              onChange={(e) => {
-                if (
-                  usedCount > 0 &&
-                  !window.confirm('Switch Jeopardy Set? This will reset the board tiles for the new set.')
-                ) {
-                  return;
+              onChange={async (e) => {
+                const nextSetId = e.target.value;
+                if (usedCount > 0) {
+                  const ok = await confirm({
+                    title: 'Switch Jeopardy Set?',
+                    message:
+                      'Switching sets will reset the current board tiles for the newly selected set.',
+                    confirmText: 'Switch Set',
+                    variant: 'warning',
+                  });
+                  if (!ok) return;
                 }
-                emitAdmin('jeopardy:switch-set', { setId: e.target.value });
+                emitAdmin('jeopardy:switch-set', { setId: nextSetId });
               }}
               className="text-xs font-semibold px-3 py-2 rounded-xl bg-blue-950 border border-amber-300/40 text-amber-100 focus:border-amber-400 focus:outline-none"
               title="Switch Jeopardy Party Set"
@@ -100,10 +107,14 @@ export default function JeopardyAdminHost({
             </select>
 
             <button
-              onClick={() => {
-                if (window.confirm('Reset all used tiles on this Jeopardy board?')) {
-                  emitAdmin('jeopardy:reset-board');
-                }
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Reset Jeopardy Board?',
+                  message: 'All used tiles on this board will be reopened for play.',
+                  confirmText: 'Reset Board',
+                  variant: 'warning',
+                });
+                if (ok) emitAdmin('jeopardy:reset-board');
               }}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-amber-200 cursor-pointer"
               title="Reset Board Tiles"

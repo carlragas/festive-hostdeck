@@ -247,6 +247,8 @@ export default function PlayerView() {
   const myRank = room.players.findIndex((p) => p.id === player.id) + 1;
   const isJeopardy = room.gameMode === 'holiday-jeopardy';
   const isPotMoney = room.gameMode === 'pot-money';
+  const isTreasures = room.gameMode === 'hidden-treasures';
+  const treasures = room.hiddenTreasures || [];
   const activeJeopardyTile = isJeopardy ? room.jeopardy?.activeTile || null : null;
   const pot = room.potMoney || { entriesOpen: true, status: 'collecting', entries: [], rankings: [] };
   const myPotEntry = isPotMoney
@@ -328,7 +330,9 @@ export default function PlayerView() {
               ? room.jeopardy?.setName || 'Holiday Jeopardy'
               : isPotMoney
                 ? 'Guess the Pot Money'
-                : room.category?.name || 'Waiting for category...'}
+                : isTreasures
+                  ? '10 Hidden Treasures'
+                  : room.category?.name || 'Waiting for category...'}
           </span>
           <span className="text-emerald-400">•</span>
           <span className="uppercase tracking-wider text-emerald-200">
@@ -338,7 +342,9 @@ export default function PlayerView() {
                 ? 'Jeopardy'
                 : isPotMoney
                   ? 'Pot Money'
-                  : room.gameMode}
+                  : isTreasures
+                    ? 'Treasures'
+                    : room.gameMode}
           </span>
         </div>
       </div>
@@ -386,8 +392,7 @@ export default function PlayerView() {
           ) : room.questionVisible && room.currentQuestion ? (
             <div className="w-full festive-card rounded-2xl p-4 text-center">
               <div className="text-[11px] uppercase tracking-widest font-bold text-amber-300/90 mb-1">
-                Question {room.currentQuestion.index + 1} of {room.currentQuestion.total} •{' '}
-                {room.currentQuestion.points} pts
+                ₱{room.currentQuestion.points} Pesos
               </div>
               <p className="text-base sm:text-lg font-semibold text-white leading-snug">
                 {room.currentQuestion.prompt}
@@ -603,6 +608,44 @@ export default function PlayerView() {
               )}
             </div>
           )}
+        </main>
+      ) : isTreasures ? (
+        <main className="flex-1 flex flex-col items-center justify-center py-4 gap-4">
+          <div className="w-full festive-card rounded-3xl p-5 space-y-4 text-center">
+            <div className="text-4xl">🎁</div>
+            <h2 className="font-display text-2xl font-bold text-amber-200">
+              10 Hidden Treasures
+            </h2>
+            <div className="rounded-2xl bg-red-950/70 border border-amber-300/50 px-3 py-2 text-xs font-extrabold text-yellow-200 uppercase tracking-wide">
+              ⚠️ Reminder: Maximum of 1 Card Per Person Only!
+            </div>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="rounded-xl bg-amber-400/20 border border-yellow-300/60 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-yellow-200">★ Golden</div>
+                <div className="font-display text-xl font-extrabold text-white">₱500</div>
+                <div className="text-[11px] text-amber-200">
+                  {treasures.filter((t) => t.tier === 'golden' && !t.claimed).length} / 1 left
+                </div>
+              </div>
+              <div className="rounded-xl bg-blue-950/80 border border-amber-300/35 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-amber-200">Major</div>
+                <div className="font-display text-xl font-extrabold text-amber-300">₱300</div>
+                <div className="text-[11px] text-emerald-200">
+                  {treasures.filter((t) => t.tier === 'major' && !t.claimed).length} / 3 left
+                </div>
+              </div>
+              <div className="rounded-xl bg-blue-950/80 border border-amber-300/35 p-2.5">
+                <div className="text-[10px] font-bold uppercase text-emerald-200">Classic</div>
+                <div className="font-display text-xl font-extrabold text-amber-300">₱100</div>
+                <div className="text-[11px] text-emerald-200">
+                  {treasures.filter((t) => t.tier === 'classic' && !t.claimed).length} / 6 left
+                </div>
+              </div>
+            </div>
+            <p className="text-xs text-emerald-200/80">
+              Hunt around the venue and bring your hidden card to the host to claim!
+            </p>
+          </div>
         </main>
       ) : (
         <main className="flex-1 flex items-center justify-center">

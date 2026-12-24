@@ -13,12 +13,14 @@ import {
   Hand,
   Grid3X3,
   Coins,
+  Gift,
   Edit3,
   Check,
   X,
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useConfirm } from '../context/ConfirmContext';
 import { apiRequest } from '../lib/api';
 import JeopardySetsManager from '../components/JeopardySetsManager';
 
@@ -26,6 +28,7 @@ const COLOR_PRESETS = ['#dc2626', '#15803d', '#d97706', '#2563eb', '#9333ea', '#
 
 export default function AdminDashboard() {
   const { admin, logout } = useAuth();
+  const confirm = useConfirm();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('host'); // 'host' | 'sheets' | 'jeopardy' | 'accounts'
@@ -39,7 +42,7 @@ export default function AdminDashboard() {
 
   // Create Room Form
   const [roomName, setRoomName] = useState('Christmas 2026 Party');
-  const [selectedMode, setSelectedMode] = useState('buzzer-trivia');
+  const [selectedMode, setSelectedMode] = useState('pot-money');
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [selectedJeopardySetId, setSelectedJeopardySetId] = useState('');
   const [playMode, setPlayMode] = useState('both');
@@ -154,7 +157,13 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteCategory = async (catId) => {
-    if (!window.confirm('Delete this category and all its questions?')) return;
+    const ok = await confirm({
+      title: 'Delete Category?',
+      message: 'This will permanently delete this category and all of its questions.',
+      confirmText: 'Delete Category',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await apiRequest(`/api/admin/categories/${catId}`, { method: 'DELETE', auth: true });
       if (activeCatId === catId) setActiveCatId('');
@@ -389,6 +398,8 @@ export default function AdminDashboard() {
                                 <Grid3X3 className="w-4 h-4 text-amber-300" />
                               ) : mode.icon === 'coins' ? (
                                 <Coins className="w-4 h-4 text-amber-300" />
+                              ) : mode.icon === 'gift' ? (
+                                <Gift className="w-4 h-4 text-amber-300" />
                               ) : (
                                 <Hand className="w-4 h-4 text-emerald-300" />
                               )}
@@ -427,11 +438,13 @@ export default function AdminDashboard() {
                         ))}
                       </select>
                     </div>
-                  ) : selectedMode === 'pot-money' ? (
+                  ) : selectedMode === 'pot-money' || selectedMode === 'hidden-treasures' ? (
                     <div className="flex flex-col justify-center rounded-2xl bg-emerald-950/70 border border-amber-300/30 px-3.5 py-2.5 text-xs text-amber-200">
                       <span className="font-bold">No Category Needed!</span>
                       <span className="text-emerald-200/80 mt-0.5">
-                        Enter the secret pot total inside the Host View.
+                        {selectedMode === 'hidden-treasures'
+                          ? 'Preloaded with 1× ₱500 Golden, 3× ₱300, and 6× ₱100 cards.'
+                          : 'Enter the secret pot total inside the Host View.'}
                       </span>
                     </div>
                   ) : (

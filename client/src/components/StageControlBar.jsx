@@ -4,6 +4,7 @@ import {
   Zap,
   Grid3X3,
   Coins,
+  Gift,
   RotateCcw,
   Image as ImageIcon,
   Play,
@@ -11,9 +12,10 @@ import {
 
 const DISPLAY_OPTIONS = [
   { id: 'cover', label: 'Cover Page', sub: 'Welcome Screen', icon: Sparkles },
-  { id: 'buzzer-trivia', label: 'Buzzer Trivia', sub: 'Fastest Finger', icon: Zap },
-  { id: 'holiday-jeopardy', label: 'Jeopardy', sub: '₱50–₱500 Board', icon: Grid3X3 },
   { id: 'pot-money', label: 'Pot Money', sub: 'Closest Guess', icon: Coins },
+  { id: 'hidden-treasures', label: '10 Hidden', sub: '₱500/₱300/₱100', icon: Gift },
+  { id: 'buzzer-trivia', label: 'Classic Trivia', sub: 'Fastest Finger', icon: Zap },
+  { id: 'holiday-jeopardy', label: 'Jeopardy', sub: '₱50–₱500 Board', icon: Grid3X3 },
 ];
 
 export default function StageControlBar({ room, emitAdmin }) {
@@ -25,13 +27,13 @@ export default function StageControlBar({ room, emitAdmin }) {
   const liveLabel =
     stageDisplay === 'cover'
       ? `Cover (${themeLabel} • ${coverAnimated ? 'Animated' : 'Static'})`
-      : stageDisplay === 'holiday-jeopardy'
-        ? 'Holiday Jeopardy'
-        : stageDisplay === 'pot-money'
-          ? 'Guess the Pot Money'
+      : stageDisplay === 'pot-money'
+        ? 'Guess the Pot Money'
+        : stageDisplay === 'hidden-treasures'
+          ? '10 Hidden Treasures'
           : stageDisplay === 'buzzer-trivia'
-            ? 'Buzzer Trivia'
-            : 'Gimme 5';
+            ? 'Classic Trivia'
+            : 'Holiday Jeopardy';
 
   return (
     <section className="max-w-7xl w-full mx-auto px-4 pt-4">
@@ -48,8 +50,8 @@ export default function StageControlBar({ room, emitAdmin }) {
           </div>
         </div>
 
-        {/* Thumb-Friendly 2x2 Grid on Mobile, 4 Columns on Desktop */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-3xl mx-auto">
+        {/* Thumb-Friendly Grid on Mobile, 5 Columns on Desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 max-w-4xl mx-auto">
           {DISPLAY_OPTIONS.map((opt) => {
             const Icon = opt.icon;
             const active = stageDisplay === opt.id;

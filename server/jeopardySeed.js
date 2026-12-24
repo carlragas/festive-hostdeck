@@ -503,5 +503,172 @@ export function createJeopardySeedSets() {
         },
       ],
     },
+    createJeopardySet4(),
   ];
+}
+
+export function createJeopardySet4() {
+  return {
+    id: 'jeopardy-set-4',
+    name: 'Set 4: Witty & Modern Pasko',
+    description:
+      'Witty riddles, modern Pinoy handaan & budol, viral hits, and bawal mag-overthink brain teasers!',
+    categories: [
+      {
+        id: 'j4-cat-1',
+        title: 'Witty & Utak-Pasko',
+        questions: [
+          {
+            id: 'j4-c1-50',
+            value: 50,
+            prompt:
+              "What kind of ball doesn't bounce, can't be kicked, and melts immediately if you bring it to the Philippines?",
+            answer: 'A snowball',
+            hint: 'Made of cold white stuff you only see in winter.',
+          },
+          {
+            id: 'j4-c1-100',
+            value: 100,
+            prompt: 'Anong letra sa alphabet ang "nawawala" tuwing Pasko?',
+            answer: 'Letter L (No-L / Noel)',
+            hint: 'Think of a classic Christmas word that sounds like "no [letter]".',
+          },
+          {
+            id: 'j4-c1-200',
+            value: 200,
+            prompt:
+              'A family has 5 daughters, and each daughter has 1 brother. Ilan lahat ang magkakapatid na makakatanggap ng aguinaldo?',
+            answer: '6 (all 5 sisters share the same 1 brother)',
+            hint: "Don't multiply—they are all in the same family!",
+          },
+        ],
+      },
+      {
+        id: 'j4-cat-2',
+        title: 'Modern Handaan & Budol',
+        questions: [
+          {
+            id: 'j4-c2-50',
+            value: 50,
+            prompt:
+              'Anong "orange app" at "blue app" ang madalas dahilan kung bakit ubos na ang Christmas bonus bago pa mag-December 15?',
+            answer: 'Shopee and Lazada',
+            hint: 'Online shopping apps with 11.11 and 12.12 sales.',
+          },
+          {
+            id: 'j4-c2-100',
+            value: 100,
+            prompt:
+              "What popular ice cream brand's plastic tub is famously recycled in Filipino freezers to store frozen tilapia or leftover ulam instead of ice cream?",
+            answer: 'Selecta (accept Magnolia)',
+            hint: 'The ultimate Pinoy freezer betrayal.',
+          },
+          {
+            id: 'j4-c2-200',
+            value: 200,
+            prompt:
+              'What Japanese-inspired creamy, baked seafood tray (usually made with crabsticks, kewpie mayo, and wrapped in nori sheets) became a modern Pinoy Noche Buena staple in the 2020s?',
+            answer: 'Baked Sushi',
+            hint: 'Served in an aluminum foil tray and scooped onto seaweed sheets.',
+          },
+        ],
+      },
+      {
+        id: 'j4-cat-3',
+        title: 'Modern Pasko sa Pinas',
+        isGolden: true,
+        questions: [
+          {
+            id: 'j4-c3-50',
+            value: 50,
+            prompt:
+              'Kapag pumasok na ang September 1, sinong Filipino singer ang biglang sumisilip sa mga memes at mall speakers?',
+            answer: 'Jose Mari Chan',
+            hint: '"Whenever I see girls and boys..."',
+          },
+          {
+            id: 'j4-c3-100',
+            value: 100,
+            prompt:
+              'Sa modernong pamamasko, imbes na sobre o palad, ano ang pina-flash ngayon ng mga inaanak sa phone nila para makahingi ng aguinaldo?',
+            answer: 'QR Code (GCash / Maya QR)',
+            hint: 'Cashless na ang pamamasko!',
+          },
+          {
+            id: 'j4-c3-200',
+            value: 200,
+            prompt:
+              'What is the modern Filipino slang word used when you get tempted by friends or TikTok into buying Christmas gifts you never planned to buy?',
+            answer: 'Budol (or Nabudol)',
+            hint: 'Starts with "B" — "Add to cart!"',
+          },
+          {
+            id: 'j4-c3-500',
+            value: 500,
+            prompt:
+              'Aside from the ₱1,000 bill, the Bangko Sentral ng Pilipinas (BSP) released three newer polymer banknotes that make aguinaldo crisp and waterproof. Name all three denominations.',
+            answer: '₱50, ₱100, and ₱500',
+            hint: 'Look closely at the numbers right on this Jeopardy board!',
+          },
+        ],
+      },
+      {
+        id: 'j4-cat-4',
+        title: 'Viral, Reels & Pop Culture',
+        questions: [
+          {
+            id: 'j4-c4-50',
+            value: 50,
+            prompt:
+              'Which pop diva\'s 1994 hit "All I Want for Christmas Is You" is famously joked online as "defrosting" every November 1?',
+            answer: 'Mariah Carey',
+            hint: '"It\'s tiiiiime!"',
+          },
+          {
+            id: 'j4-c4-100',
+            value: 100,
+            prompt:
+              'Sinong P-pop group ang tinaguriang "Nation\'s Girl Group" na nagpasikat ng "Pantropiko" at "Salamin, Salamin" na laging sinasayaw sa mga Christmas party?',
+            answer: 'BINI',
+            hint: '8-member Filipino girl group.',
+          },
+          {
+            id: 'j4-c4-200',
+            value: 200,
+            prompt:
+              'What mega-viral song by Bruno Mars and ROSÉ of BLACKPINK had kids, titos, and titas chanting a Korean drinking game at parties?',
+            answer: '"APT." (Apateu)',
+            hint: 'Three-letter title repeated over and over in the chorus.',
+          },
+        ],
+      },
+      {
+        id: 'j4-cat-5',
+        title: 'Bawal Mag-Overthink',
+        questions: [
+          {
+            id: 'j4-c5-50',
+            value: 50,
+            prompt: 'What has 13 hearts, but no lungs, no stomach, and no brain?',
+            answer: 'A deck of playing cards',
+            hint: 'Used for Tongits, Pusoy Dos, or Lucky 9.',
+          },
+          {
+            id: 'j4-c5-100',
+            value: 100,
+            prompt: 'Anak siya ng nanay at tatay mo, pero hindi mo siya kapatid. Sino siya?',
+            answer: 'Ikaw (Yourself)',
+            hint: 'Look in the mirror.',
+          },
+          {
+            id: 'j4-c5-200',
+            value: 200,
+            prompt: 'Anong buwan sa kalendaryo ang pinakamaikli (shortest)?',
+            answer: 'May (only 3 letters)',
+            hint: 'Think about the spelling, not the number of days!',
+          },
+        ],
+      },
+    ],
+  };
 }

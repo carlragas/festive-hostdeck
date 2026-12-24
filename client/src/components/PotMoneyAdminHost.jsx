@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import StageControlBar from './StageControlBar';
 import { formatPesoExact, formatCloseness } from './PotMoneyStage';
-import { AVATARS } from '../lib/avatars';
+import AvatarPicker from './AvatarPicker';
+import { useConfirm } from '../context/ConfirmContext';
 
 export default function PotMoneyAdminHost({
   room,
@@ -51,6 +52,7 @@ export default function PotMoneyAdminHost({
   const [guestGuess, setGuestGuess] = useState('');
   const [guestAvatar, setGuestAvatar] = useState('🎅');
   const [feedback, setFeedback] = useState('');
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (adminPot.actualAmount !== null && actualInput === '') {
@@ -277,8 +279,15 @@ export default function PotMoneyAdminHost({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm('Clear all guesses and reset the pot amount?')) {
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: 'Clear All Guesses & Pot Total?',
+                        message:
+                          'This will remove every submitted guess and reset the secret official pot amount.',
+                        confirmText: 'Clear All',
+                        variant: 'danger',
+                      });
+                      if (ok) {
                         emitAdmin('pot:admin-reset', { clearEntries: true });
                         setActualInput('');
                       }
@@ -333,21 +342,7 @@ export default function PotMoneyAdminHost({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {AVATARS.slice(0, 14).map((av) => (
-                  <button
-                    key={av}
-                    type="button"
-                    onClick={() => setGuestAvatar(av)}
-                    className={`text-xl px-2 py-1 rounded-xl border shrink-0 cursor-pointer transition ${guestAvatar === av
-                      ? 'bg-amber-400/25 border-amber-300 scale-105'
-                      : 'bg-emerald-950/60 border-emerald-800'
-                      }`}
-                  >
-                    {av}
-                  </button>
-                ))}
-              </div>
+              <AvatarPicker value={guestAvatar} onChange={setGuestAvatar} />
 
               <button
                 type="submit"

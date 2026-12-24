@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ConfirmProvider } from './context/ConfirmContext';
 import Snowfall from './components/Snowfall';
 import HomeJoin from './pages/HomeJoin';
 import PlayerView from './pages/PlayerView';
@@ -26,8 +27,9 @@ function RequireAdmin({ children }) {
 export default function App() {
   return (
     <AuthProvider>
-      <Snowfall count={22} />
-      <BrowserRouter>
+      <ConfirmProvider>
+        <Snowfall count={22} />
+        <BrowserRouter>
         <Routes>
           {/* Guest Routes — NO LOGIN NEEDED */}
           <Route path="/" element={<HomeJoin />} />
@@ -55,7 +57,8 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </ConfirmProvider>
     </AuthProvider>
   );
 }

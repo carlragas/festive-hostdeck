@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Grid3X3, Plus, Trash2, Edit3, Check, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useConfirm } from '../context/ConfirmContext';
 
 const VALUE_ORDER = [50, 100, 200, 500];
 
@@ -14,6 +15,7 @@ export default function JeopardySetsManager({ sets, onRefresh, onFlash, onError 
 
   const [editingQKey, setEditingQKey] = useState(null);
   const [editQData, setEditQData] = useState({ prompt: '', answer: '', hint: '' });
+  const confirm = useConfirm();
 
   const activeSet = sets.find((s) => s.id === activeSetId) || sets[0] || null;
 
@@ -37,7 +39,13 @@ export default function JeopardySetsManager({ sets, onRefresh, onFlash, onError 
   };
 
   const handleDeleteSet = async (setId) => {
-    if (!window.confirm('Delete this Jeopardy set and all 20 of its questions?')) return;
+    const ok = await confirm({
+      title: 'Delete Jeopardy Set?',
+      message: 'This will permanently delete this Jeopardy set and all of its questions.',
+      confirmText: 'Delete Set',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await apiRequest(`/api/admin/jeopardy-sets/${setId}`, {
         method: 'DELETE',

@@ -33,6 +33,9 @@ import {
   setCoverTheme,
   replayCoverIntro,
   setQuestionIndex,
+  getCurrentQuestion,
+  markTriviaQuestionUsed,
+  resetUsedTriviaQuestions,
   adjustPlayerScore,
   selectJeopardyTile,
   returnJeopardyToBoard,
@@ -46,6 +49,8 @@ import {
   startPotReveal,
   finalizePotReveal,
   resetPotMoney,
+  toggleHiddenTreasure,
+  resetHiddenTreasures,
   getPublicRoomState,
   getAdminRoomState,
 } from './rooms.js';
@@ -626,6 +631,35 @@ io.on('connection', (socket) => {
         room.questionVisible = true;
         room.buzzerOpen = false;
       }
+      // Track done/used status for Classic Trivia (revealing marks done; un-revealing reverts it)
+      if (room.gameMode === 'buzzer-trivia') {
+        const current = getCurrentQuestion(room);
+        if (current?.question?.id) {
+          markTriviaQuestionUsed(room, current.question.id, room.answerRevealed);
+        }
+      }
+    });
+  });
+
+  socket.on('admin:toggle-trivia-used', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      const targetId = payload?.questionId || getCurrentQuestion(room)?.question?.id;
+      if (targetId) {
+        markTriviaQuestionUsed(room, targetId, Boolean(payload?.used));
+        if (!payload?.used) {
+          const current = getCurrentQuestion(room);
+          if (current?.question?.id === targetId) {
+            room.answerRevealed = false;
+          }
+        }
+      }
+    });
+  });
+
+  socket.on('admin:reset-used-trivia', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      resetUsedTriviaQuestions(room);
+      room.answerRevealed = false;
     });
   });
 
@@ -903,6 +937,30 @@ io.on('connection', (socket) => {
   socket.on('pot:admin-reset', (payload, cb = () => {}) => {
     withAdminRoom(payload, cb, (room) => {
       resetPotMoney(room, { clearEntries: Boolean(payload?.clearEntries) });
+    });
+  });
+
+  // ---------- 10 HIDDEN TREASURES REAL-TIME EVENTS ----------
+
+  socket.on('treasures:toggle', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      const updated = toggleHiddenTreasure(room, {
+        tileId: payload?.tileId,
+        claimed: payload?.claimed,
+        claimedBy: payload?.claimedBy,
+      });
+      if (updated?.claimed) {
+        io.to(`room:${room.code}`).emit('treasures:claimed', {
+          tileId: updated.id,
+          value: updated.value,
+        });
+      }
+    });
+  });
+
+  socket.on('treasures:reset', (payload, cb = () => {}) => {
+    withAdminRoom(payload, cb, (room) => {
+      resetHiddenTreasures(room);
     });
   });
 

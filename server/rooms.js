@@ -50,6 +50,7 @@ export function createRoom({
     coverAnimated: true,
     coverReplayTick: 0,
     currentQuestionIndex: 0,
+    usedTriviaQuestionIds: [], // persists across category switches until reset or reverted
     questionVisible: false,
     answerRevealed: false,
     hintVisible: false,
@@ -73,6 +74,8 @@ export function createRoom({
       targetWinnerEntryId: null, // used only during 'revealing' so Stage lands on the true winner
       entries: [], // [{ id, playerId, name, avatar, guess, isManual, submittedAt }]
     },
+    // 10 Hidden Treasures state
+    hiddenTreasures: createDefaultHiddenTreasures(),
   };
 
   rooms.set(code, room);
@@ -101,9 +104,11 @@ export function listRooms() {
             : 'Holiday Jeopardy'
           : room.gameMode === 'pot-money'
             ? 'Guess the Pot Money'
-            : category
-              ? category.name
-              : 'No Category',
+            : room.gameMode === 'hidden-treasures'
+              ? '10 Hidden Treasures'
+              : category
+                ? category.name
+                : 'No Category',
       jeopardySetId: room.jeopardy?.activeSetId || null,
       playerCount: room.players.size,
       hostName: room.hostName,
@@ -406,6 +411,50 @@ export function resetPotMoney(room, { clearEntries = false } = {}) {
   }
 }
 
+// ---------- 10 HIDDEN TREASURES HELPERS ----------
+
+function createDefaultHiddenTreasures() {
+  return [
+    { id: 'ht-500-1', value: 500, tier: 'golden', label: 'Golden Treasure', claimed: false, claimedBy: '' },
+    { id: 'ht-300-1', value: 300, tier: 'major', label: '₱300 Card #1', claimed: false, claimedBy: '' },
+    { id: 'ht-300-2', value: 300, tier: 'major', label: '₱300 Card #2', claimed: false, claimedBy: '' },
+    { id: 'ht-300-3', value: 300, tier: 'major', label: '₱300 Card #3', claimed: false, claimedBy: '' },
+    { id: 'ht-100-1', value: 100, tier: 'classic', label: '₱100 Card #1', claimed: false, claimedBy: '' },
+    { id: 'ht-100-2', value: 100, tier: 'classic', label: '₱100 Card #2', claimed: false, claimedBy: '' },
+    { id: 'ht-100-3', value: 100, tier: 'classic', label: '₱100 Card #3', claimed: false, claimedBy: '' },
+    { id: 'ht-100-4', value: 100, tier: 'classic', label: '₱100 Card #4', claimed: false, claimedBy: '' },
+    { id: 'ht-100-5', value: 100, tier: 'classic', label: '₱100 Card #5', claimed: false, claimedBy: '' },
+    { id: 'ht-100-6', value: 100, tier: 'classic', label: '₱100 Card #6', claimed: false, claimedBy: '' },
+  ];
+}
+
+function ensureHiddenTreasures(room) {
+  if (!Array.isArray(room.hiddenTreasures) || room.hiddenTreasures.length === 0) {
+    room.hiddenTreasures = createDefaultHiddenTreasures();
+  }
+  return room.hiddenTreasures;
+}
+
+export function toggleHiddenTreasure(room, { tileId, claimed, claimedBy }) {
+  const list = ensureHiddenTreasures(room);
+  const item = list.find((t) => t.id === tileId);
+  if (!item) return null;
+  const nextClaimed = claimed !== undefined ? Boolean(claimed) : !item.claimed;
+  item.claimed = nextClaimed;
+  if (nextClaimed) {
+    if (claimedBy !== undefined) {
+      item.claimedBy = String(claimedBy || '').trim().slice(0, 28);
+    }
+  } else {
+    item.claimedBy = '';
+  }
+  return item;
+}
+
+export function resetHiddenTreasures(room) {
+  room.hiddenTreasures = createDefaultHiddenTreasures();
+}
+
 export function getCurrentQuestion(room) {
   const category = getCategoryForRoom(room);
   if (!category || !category.questions.length) return null;
@@ -566,7 +615,13 @@ export function setRoomGameMode(room, gameMode) {
   return true;
 }
 
-const VALID_STAGE_DISPLAYS = ['cover', 'buzzer-trivia', 'holiday-jeopardy', 'pot-money', 'gimme-5'];
+const VALID_STAGE_DISPLAYS = [
+  'cover',
+  'pot-money',
+  'hidden-treasures',
+  'buzzer-trivia',
+  'holiday-jeopardy',
+];
 
 export function setStageDisplay(room, stageDisplay) {
   if (!VALID_STAGE_DISPLAYS.includes(stageDisplay)) return false;
@@ -611,6 +666,24 @@ export function setQuestionIndex(room, index) {
   room.hintVisible = false;
   room.buzzes = [];
   room.buzzerOpen = false;
+}
+
+export function markTriviaQuestionUsed(room, questionId, used = true) {
+  if (!questionId) return;
+  if (!Array.isArray(room.usedTriviaQuestionIds)) {
+    room.usedTriviaQuestionIds = [];
+  }
+  if (used) {
+    if (!room.usedTriviaQuestionIds.includes(questionId)) {
+      room.usedTriviaQuestionIds.push(questionId);
+    }
+  } else {
+    room.usedTriviaQuestionIds = room.usedTriviaQuestionIds.filter((id) => id !== questionId);
+  }
+}
+
+export function resetUsedTriviaQuestions(room) {
+  room.usedTriviaQuestionIds = [];
 }
 
 export function adjustPlayerScore(room, playerId, delta) {
@@ -749,6 +822,14 @@ export function getPublicRoomState(room) {
     currentQuestion,
     jeopardy: serializePublicJeopardy(room),
     potMoney: serializePublicPotMoney(room),
+    hiddenTreasures: ensureHiddenTreasures(room).map((t) => ({
+      id: t.id,
+      value: t.value,
+      tier: t.tier,
+      label: t.label,
+      claimed: Boolean(t.claimed),
+      claimedBy: t.claimedBy || '',
+    })),
     buzzerOpen: room.buzzerOpen,
     buzzes: room.buzzes.map((b) => ({
       playerId: b.playerId,
@@ -774,8 +855,13 @@ export function getAdminRoomState(room) {
   const set = getJeopardySetForRoom(room);
   const usedIds = room.jeopardy?.usedTileIds || [];
 
+  const usedTriviaIds = Array.isArray(room.usedTriviaQuestionIds)
+    ? room.usedTriviaQuestionIds
+    : [];
+
   return {
     ...publicState,
+    usedTriviaQuestionIds: usedTriviaIds,
     adminAnswerSheet: category
       ? category.questions.map((q, idx) => ({
           id: q.id,
@@ -784,6 +870,7 @@ export function getAdminRoomState(room) {
           answer: q.answer,
           hint: q.hint || '',
           points: q.points || 100,
+          used: usedTriviaIds.includes(q.id),
         }))
       : [],
     adminCurrentQuestion: current
@@ -791,6 +878,7 @@ export function getAdminRoomState(room) {
           ...current.question,
           index: current.index,
           total: current.total,
+          used: usedTriviaIds.includes(current.question.id),
         }
       : null,
     adminJeopardy: {
