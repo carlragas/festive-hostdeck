@@ -1,12 +1,14 @@
+const BASE = import.meta.env.BASE_URL || '/';
+
 export const COVER_THEMES = {
   marquez: {
     headline: 'MERRY MARQUEZ',
     scriptTitle: 'Christmas',
     ribbonText: '2026 MARQUEZ FAMILY REUNION',
-    titleSrc: '/title-transparent.png',
+    titleSrc: `${BASE}title-transparent.png`,
     titleTop: '22.0%',
     titleWidth: '58.5%',
-    ribbonSrc: '/ribbon-transparent.png',
+    ribbonSrc: `${BASE}ribbon-transparent.png`,
     ribbonTop: '50.8%',
     ribbonWidth: '38%',
   },
@@ -14,10 +16,10 @@ export const COVER_THEMES = {
     headline: 'MERRY',
     scriptTitle: 'Christmas',
     ribbonText: '2026 LAVA FAMILY REUNION',
-    titleSrc: '/plain-title-transparent.png',
+    titleSrc: `${BASE}plain-title-transparent.png`,
     titleTop: '24.5%',
     titleWidth: '58.5%',
-    ribbonSrc: '/lava-ribbon-transparent.png',
+    ribbonSrc: `${BASE}lava-ribbon-transparent.png`,
     ribbonTop: '50.0%',
     ribbonWidth: '39%',
   },
@@ -28,12 +30,12 @@ export const DEFAULT_COVER_CONFIG = {
   scriptTitle: 'Christmas',
   ribbonText: '2026 MARQUEZ FAMILY REUNION',
   assets: {
-    frame: '/frame-transparent.png',
-    title: '/title-transparent.png',
-    ribbon: '/ribbon-transparent.png',
-    giftsLeft: '/gifts-left-transparent.png',
-    giftsRight: '/gifts-right-transparent.png',
-    star: '/star-transparent.png',
+    frame: `${BASE}frame-transparent.png`,
+    title: `${BASE}title-transparent.png`,
+    ribbon: `${BASE}ribbon-transparent.png`,
+    giftsLeft: `${BASE}gifts-left-transparent.png`,
+    giftsRight: `${BASE}gifts-right-transparent.png`,
+    star: `${BASE}star-transparent.png`,
   },
 };
 

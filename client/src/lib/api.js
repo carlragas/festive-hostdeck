@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'xmas2026_admin_token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export function getAdminToken() {
   return localStorage.getItem(TOKEN_KEY) || '';
@@ -19,7 +20,8 @@ export async function apiRequest(path, { method = 'GET', body, auth = false } = 
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, {
+  const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
+  const res = await fetch(url, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,

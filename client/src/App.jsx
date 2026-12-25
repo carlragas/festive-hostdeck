@@ -29,7 +29,7 @@ export default function App() {
     <AuthProvider>
       <ConfirmProvider>
         <Snowfall count={22} />
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           {/* Guest Routes — NO LOGIN NEEDED */}
           <Route path="/" element={<HomeJoin />} />
