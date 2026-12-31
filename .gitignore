@@ -1,0 +1,6 @@
+node_modules/
+client/dist/
+client/public/custom/
+server/data/
+.env
+*.log

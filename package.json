@@ -1,0 +1,15 @@
+{
+  "name": "festive-hostdeck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A self-hosted, LAN-ready multiplayer holiday party game platform with synchronized TV stage displays, zero-login QR mobile buzzers, and a live host control panel.",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n SERVER,CLIENT -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
